@@ -190,13 +190,10 @@ run({size(k){K=k},step(){if(ptr.on){lx+=(clamp((ptr.x-W*.73)/(W*.4),-1,1)-lx)*.0
       }}
   }
   flip.addEventListener('click',()=>{
-    if(off||phase==='out'||phase==='hold'||still&&phase!=='idle')return
+    if(off||phase==='out'||phase==='hold')return
     const idle=phase==='idle'&&Math.abs(lean+34)<=.3
     times++;dark=0;power(false)
-    if(still){ // no movement wanted: the same story in still pictures
-      const show=(l,a,p,d)=>{lean=l;arm=a;phase=p;dark=d;speed=1;paint(2000)}
-      show(34,0,'wait',0);setTimeout(()=>show(34,0,'wait',9),500);setTimeout(()=>show(34,.86,'wait',9),1300)
-      setTimeout(()=>{power(true);show(-34,1,'wait',0)},2300);setTimeout(()=>{show(-34,0,'idle',0);g.clearRect(0,0,innerWidth,innerHeight)},3400);return}
+    // plays even when the device asks for less motion: the visitor started it, and it is short
     phase='wait';wait=Math.max(.45,1.5-times*.2);if(idle){clock=performance.now();requestAnimationFrame(frame)}
   })
 })()
