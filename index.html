@@ -66,13 +66,20 @@ let W=0,H=0,t=0,doom=0,wide=true,text={l:0,t:0,r:0,b:0}
 const ptr={x:0,y:0,on:false}
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,k)=>a+(b-a)*k,ease=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)}
 const rnd=n=>{const s=Math.sin(n*127.1+11.7)*43758.5453;return s-Math.floor(s)}
+// A tapering limb as one shape, and many dots as one shape: Firefox is very slow with hundreds of separate circles.
+function limbShape(c,pts,edge,fill,line){
+  const n=pts.length,L=[],R=[];for(let i=0;i<n;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)],p=pts[i],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u=(b[0]-a[0])/d,v=(b[1]-a[1])/d;L.push(p[0]+v*p[2],p[1]-u*p[2]);R.push(p[0]-v*p[2],p[1]+u*p[2])}
+  const e=pts[n-1],q=pts[n-2],a=Math.atan2(e[1]-q[1],e[0]-q[0]);c.beginPath();c.moveTo(L[0],L[1]);for(let i=2;i<2*n;i+=2)c.lineTo(L[i],L[i+1]);c.arc(e[0],e[1],e[2],a-Math.PI/2,a+Math.PI/2);for(let i=2*n-2;i>=0;i-=2)c.lineTo(R[i],R[i+1]);c.closePath()
+  c.lineJoin='round';c.strokeStyle=edge;c.lineWidth=line*2;c.stroke();c.fillStyle=fill;c.fill()
+}
+function dots(c,list,fill){c.fillStyle=fill;c.beginPath();for(const[X,Y,r]of list){c.moveTo(X+r,Y);c.arc(X,Y,r,0,6.2832)}c.fill()}
 addEventListener('pointermove',e=>{ptr.x=e.clientX;ptr.y=e.clientY;ptr.on=true},{passive:true})
 function run({size,step,draw,scale}){
   const fit=()=>{
     W=innerWidth;H=innerHeight;wide=W>960
     const r=document.createRange();r.selectNodeContents(document.querySelector('main'));const b=r.getBoundingClientRect()
     text={l:b.left,t:b.top+scrollY,r:b.right,b:b.bottom+scrollY}
-    const k=scale||Math.min(devicePixelRatio||1,2);canvas.width=Math.ceil(W*k);canvas.height=Math.ceil(H*k)
+    const k=scale||Math.min(devicePixelRatio||1,2,Math.sqrt(6e6/(W*H)));canvas.width=Math.ceil(W*k);canvas.height=Math.ceil(H*k)
     size&&size(k)
   }
   const tick=dt=>{t+=dt;doom=clamp((t-5)/75);step&&step(dt)}
@@ -120,9 +127,8 @@ run({size(k){K=k},step(){if(ptr.on){lx+=(clamp((ptr.x-W*.73)/(W*.4),-1,1)-lx)*.0
   const limb=(n,back)=>{
     const a0=n/26*6.283+rnd(n)*.3,len=S*(1.25+rnd(n+3)*.8+doom*.12),pts=[];let a=a0,X=cx+Math.cos(a0)*S*.62,Y=cy+Math.sin(a0)*S*.62;const M=46,curl=(rnd(n+8)-.5)*.11
     for(let i=0;i<M;i++){const k=i/M;a+=curl*(k*2.2)+Math.sin(t*(.7+rnd(n)*.6)+n*2-k*5)*.055*k*1.6;X+=Math.cos(a)*len/M;Y+=Math.sin(a)*len/M;pts.push([keep(X),Y,S*(.17+.07*rnd(n+5))*Math.pow(1-k,.75)+1.2,a])}
-    for(const p of pts)disc(p[0],p[1],p[2]+Math.max(1.5,S*.014),back?'#0c0512':'#8fe35b')
-    for(const p of pts)disc(p[0],p[1],p[2],back?'#23112f':flesh[n%4])
-    if(!back)for(let i=3;i<M-6;i+=3){const p=pts[i],s=n%2?1:-1;disc(p[0]+Math.cos(p[3]+1.57*s)*p[2]*.5,p[1]+Math.sin(p[3]+1.57*s)*p[2]*.5,p[2]*.26,'#7d3f86')}
+    limbShape(x,pts,back?'#0c0512':'#8fe35b',back?'#23112f':flesh[n%4],Math.max(1.5,S*.014))
+    if(!back){const s=n%2?1:-1,d=[];for(let i=3;i<M-6;i+=3){const p=pts[i];d.push([p[0]+Math.cos(p[3]+1.57*s)*p[2]*.5,p[1]+Math.sin(p[3]+1.57*s)*p[2]*.5,p[2]*.26])}dots(x,d,'#7d3f86')}
   }
   for(let n=0;n<26;n+=2)limb(n,true);for(let n=1;n<26;n+=2)limb(n,false)
   const blobs=[];for(let n=0;n<17;n++){const a=n*2.4,r=S*.62*Math.sqrt(n/17);blobs.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r,S*(.36+.09*Math.sin(t*1.1+n))])}
@@ -144,14 +150,14 @@ run({size(k){K=k},step(){if(ptr.on){lx+=(clamp((ptr.x-W*.73)/(W*.4),-1,1)-lx)*.0
   const power=on=>{off=!on;document.body.classList.toggle('off',off)}
   const blob=(X,Y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(X,Y,Math.max(.4,r),0,7);g.fill()}
   const frame=ms=>{
-    const dt=Math.min(.05,(ms-clock)/1000||.016);clock=ms
-    const speed=.75+Math.min(times,6)*.22
+    const dt=Math.min(.1,(ms-clock)/1000||.016);clock=ms
+    const speed=.48+Math.min(times,6)*.22
     if(off)dark+=dt
     if(phase==='wait'&&(wait-=dt)<0)phase='out'
     if(phase==='out'){arm=Math.min(1,arm+dt*speed);if(arm>.93&&off)power(true);if(arm>=1)phase='back'}
     else if(phase==='back'){arm=Math.max(0,arm-dt*speed*.85);if(!arm)phase='idle'}
     lean+=((off?34:-34)-lean)*Math.min(1,dt*22);flip.style.setProperty('--lean',lean+'deg')
-    const k=o.pixel?1/(innerWidth>960?4:3):Math.min(devicePixelRatio||1,2),w=Math.ceil(innerWidth*k),h=Math.ceil(innerHeight*k)
+    const k=o.pixel?1/(innerWidth>960?4:3):Math.min(devicePixelRatio||1,2,Math.sqrt(6e6/(innerWidth*innerHeight))),w=Math.ceil(innerWidth*k),h=Math.ceil(innerHeight*k)
     if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
     g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,innerWidth,innerHeight)
     const big=innerWidth>960,T=ms/1000
@@ -169,10 +175,11 @@ run({size(k){K=k},step(){if(ptr.on){lx+=(clamp((ptr.x-W*.73)/(W*.4),-1,1)-lx)*.0
         const mx=mix(ox,big?b.right+150+q*70:b.right+50,e),my=mix(oy,ky-(big?95+q*30:36),e),N=big?64:40,pts=[]
         for(let i=0;i<=N;i++){const u=i/N,v=1-u,wob=Math.sin(u*9-T*5+q)*7*u*v*4*(big?1:.4);pts.push([v*v*ox+2*v*u*mx+u*u*tx+wob,v*v*oy+2*v*u*my+u*u*ty+wob*.4,(big?25:15)*Math.pow(v,.72)+4.5])}
         const edge=off?o.edgeOff||o.edge:o.edge
-        for(const p of pts)blob(p[0],p[1],p[2]+(o.pixel?4:2.5),edge)
-        pts.forEach((p,i)=>blob(p[0],p[1],p[2],o.skin))
-        if(o.sheen)for(const p of pts)blob(p[0]-p[2]*.38,p[1]-p[2]*.32,p[2]*.30,o.sheen)
-        for(let i=3;i<N-4;i+=big?4:3){const p=pts[i],n=pts[i+1],a=Math.atan2(n[1]-p[1],n[0]-p[0])-1.57;blob(p[0]+Math.cos(a)*p[2]*.48,p[1]+Math.sin(a)*p[2]*.48,p[2]*.24,o.suck)}
+        limbShape(g,pts,edge,o.skin,o.pixel?4:2.5)
+        if(o.sheen)dots(g,pts.map(p=>[p[0]-p[2]*.38,p[1]-p[2]*.32,p[2]*.30]),o.sheen)
+        const suckers=[]
+        for(let i=3;i<N-4;i+=big?4:3){const p=pts[i],n=pts[i+1],a=Math.atan2(n[1]-p[1],n[0]-p[0])-1.57;suckers.push([p[0]+Math.cos(a)*p[2]*.48,p[1]+Math.sin(a)*p[2]*.48,p[2]*.24])}
+        dots(g,suckers,o.suck)
       }}
     if(phase!=='idle'||Math.abs(lean+34)>.3)requestAnimationFrame(frame);else g.clearRect(0,0,innerWidth,innerHeight)
   }

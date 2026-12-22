@@ -20,26 +20,26 @@
 <h2>Table of Contents</h2>
 <div id="text-table-of-contents" role="doc-toc">
 <ul>
-<li><a href="#org4e82712">Automating Website Deployment with org-mode and Github pages</a>
+<li><a href="#org1d7594c">Automating Website Deployment with org-mode and Github pages</a>
 <ul>
-<li><a href="#org74635c4">Exporting script</a>
+<li><a href="#orgc3ea8b1">Exporting script</a>
 <ul>
-<li><a href="#org92296de">Initialize packages</a></li>
-<li><a href="#org5de9555">Customize the HTML output</a></li>
-<li><a href="#org29e6a19">Define the publishing project</a></li>
+<li><a href="#org2616a97">Initialize packages</a></li>
+<li><a href="#orgc0d90d4">Customize the HTML output</a></li>
+<li><a href="#org9d82fc9">Define the publishing project</a></li>
 </ul>
 </li>
-<li><a href="#org9ae1020">Building the site</a></li>
-<li><a href="#orgd3ab083">Github Workflow</a></li>
-<li><a href="#org865ccf6">Github configuration</a></li>
+<li><a href="#orgb5c3add">Building the site</a></li>
+<li><a href="#org0d4ef47">Github Workflow</a></li>
+<li><a href="#orgb71ed5f">Github configuration</a></li>
 </ul>
 </li>
 </ul>
 </div>
 </div>
-<div id="outline-container-org4e82712" class="outline-2">
-<h2 id="org4e82712">Automating Website Deployment with org-mode and Github pages</h2>
-<div class="outline-text-2" id="text-org4e82712">
+<div id="outline-container-org1d7594c" class="outline-2">
+<h2 id="org1d7594c">Automating Website Deployment with org-mode and Github pages</h2>
+<div class="outline-text-2" id="text-org1d7594c">
 <p>
 This is heavily inspired by <a href="https://systemcrafters.net/publishing-websites-with-org-mode/automated-site-publishing/">System Crafters'</a> and <a href="https://nicolas.petton.fr/blog/blogging-with-org-mode.html">Nicolas Petton's</a> posts on the topic.
 </p>
@@ -61,9 +61,9 @@ The <code>notes/index.html</code> is a simple list of links to all the existing 
 Pages are written in the <code>org-mode</code> format and exported to HTML using <a href="https://orgmode.org/worg/org-tutorials/org-publish-html-tutorial.html">org publishing feature</a>.
 </p>
 </div>
-<div id="outline-container-org74635c4" class="outline-3">
-<h3 id="org74635c4">Exporting script</h3>
-<div class="outline-text-3" id="text-org74635c4">
+<div id="outline-container-orgc3ea8b1" class="outline-3">
+<h3 id="orgc3ea8b1">Exporting script</h3>
+<div class="outline-text-3" id="text-orgc3ea8b1">
 <p>
 Publishing org files is handled by <code>ox-publish</code>. Org files can be exported in several formats, but for HTML exports it needs <code>htmlize</code>.
 </p>
@@ -72,9 +72,9 @@ Publishing org files is handled by <code>ox-publish</code>. Org files can be exp
 The script needs to be able to run with <code>emacs-nox</code> and not conflict with our configuration.
 </p>
 </div>
-<div id="outline-container-org92296de" class="outline-4">
-<h4 id="org92296de">Initialize packages</h4>
-<div class="outline-text-4" id="text-org92296de">
+<div id="outline-container-org2616a97" class="outline-4">
+<h4 id="org2616a97">Initialize packages</h4>
+<div class="outline-text-4" id="text-org2616a97">
 <p>
 Set the package installation directory so that packages aren't stored in the
 <code>/.emacs.d/elpa path. Then install ~htmlize</code> and load <code>ox-publish</code>.
@@ -100,9 +100,9 @@ Set the package installation directory so that packages aren't stored in the
 </div>
 </div>
 </div>
-<div id="outline-container-org5de9555" class="outline-4">
-<h4 id="org5de9555">Customize the HTML output</h4>
-<div class="outline-text-4" id="text-org5de9555">
+<div id="outline-container-orgc0d90d4" class="outline-4">
+<h4 id="orgc0d90d4">Customize the HTML output</h4>
+<div class="outline-text-4" id="text-orgc0d90d4">
 <div class="org-src-container">
 <pre class="src src-elisp">(<span class="org-keyword">setq</span> org-html-validation-link nil            <span class="org-comment-delimiter">;; </span><span class="org-comment">Don't show validation link
 </span>      org-html-head-include-scripts nil       <span class="org-comment-delimiter">;; </span><span class="org-comment">Use our own scripts
@@ -114,9 +114,9 @@ Set the package installation directory so that packages aren't stored in the
 </div>
 </div>
 </div>
-<div id="outline-container-org29e6a19" class="outline-4">
-<h4 id="org29e6a19">Define the publishing project</h4>
-<div class="outline-text-4" id="text-org29e6a19">
+<div id="outline-container-org9d82fc9" class="outline-4">
+<h4 id="org9d82fc9">Define the publishing project</h4>
+<div class="outline-text-4" id="text-org9d82fc9">
 <p>
 Org-files at the root level are exported at the root of <code>public/</code>.
 </p>
@@ -209,9 +209,9 @@ In the end, everything is exported by <code>org-publish-all</code>.
 </div>
 </div>
 </div>
-<div id="outline-container-org9ae1020" class="outline-3">
-<h3 id="org9ae1020">Building the site</h3>
-<div class="outline-text-3" id="text-org9ae1020">
+<div id="outline-container-orgb5c3add" class="outline-3">
+<h3 id="orgb5c3add">Building the site</h3>
+<div class="outline-text-3" id="text-orgb5c3add">
 <p>
 The script can be invoked with the following command:
 </p>
@@ -222,9 +222,9 @@ The script can be invoked with the following command:
 </div>
 </div>
 </div>
-<div id="outline-container-orgd3ab083" class="outline-3">
-<h3 id="orgd3ab083">Github Workflow</h3>
-<div class="outline-text-3" id="text-orgd3ab083">
+<div id="outline-container-org0d4ef47" class="outline-3">
+<h3 id="org0d4ef47">Github Workflow</h3>
+<div class="outline-text-3" id="text-org0d4ef47">
 <p>
 Now that the website can be exported locally, it needs to be exported on the Github CI.
 </p>
@@ -278,15 +278,15 @@ Install emacs-nox and publish the <code>public/</code> folder on a dedicated bra
 </div>
 </div>
 </div>
-<div id="outline-container-org865ccf6" class="outline-3">
-<h3 id="org865ccf6">Github configuration</h3>
-<div class="outline-text-3" id="text-org865ccf6">
+<div id="outline-container-orgb71ed5f" class="outline-3">
+<h3 id="orgb71ed5f">Github configuration</h3>
+<div class="outline-text-3" id="text-orgb71ed5f">
 <p>
 Inside the Github repositories settings, the Source needs to be set to Branch: <code>gh-pages</code> and Directory: <code>/</code>:
 </p>
 
 
-<div id="orge8cdbe5" class="figure">
+<div id="org4fcb536" class="figure">
 <p><img src="../images/github-pages.jpg" alt="github-pages.jpg" />
 </p>
 <p><span class="figure-number">Figure 1: </span>Github configuration</p>
