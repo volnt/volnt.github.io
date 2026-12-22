@@ -157,7 +157,7 @@ on:
       - master
 #+end_src
 
-Install emacs-nox (a [[https://launchpad.net/~kelleyk/+archive/ubuntu/emacs][custom ppa]] needs to be added to install emacs27 on Ubuntu) and publish the ~public/~ folder on a dedicated branch: ~gh-pages~.
+Install emacs-nox and publish the ~public/~ folder on a dedicated branch: ~gh-pages~.
 
 #+begin_src yaml :tangle ../.github/workflows/publish.yml
 jobs:
@@ -168,7 +168,7 @@ jobs:
         uses: actions/checkout@v1
 
       - name: Install Emacs
-        run: sudo add-apt-repository ppa:kelleyk/emacs --yes && sudo apt update --yes && sudo apt install emacs27-nox --yes
+        run: sudo apt-get update && sudo apt-get install --yes emacs-nox
 
       - name: Build the site
         run: emacs -Q --script build-site.el
