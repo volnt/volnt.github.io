@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Florent Espanet</title>
+<meta name="description" content="Florent Espanet, software engineer working on distributed systems and security.">
+<meta name="theme-color" content="#160a1f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23ffdc1f'/%3E%3Cellipse cx='11' cy='12' rx='2' ry='4' fill='%2312071a'/%3E%3Cellipse cx='21' cy='12' rx='2' ry='4' fill='%2312071a'/%3E%3Cpath d='M7.500 19.500Q16 28 24.500 19.500' fill='none' stroke='%2312071a' stroke-width='2.500' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"fredoka";font-weight:400;font-display:swap;src:url(/fonts/fredoka-400.woff2) format("woff2")}
+@font-face{font-family:"fredoka";font-weight:600;font-display:swap;src:url(/fonts/fredoka-600.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg)}
+body{font:400 1.125rem/1.55 var(--body),sans-serif;color:var(--fg)}
+a{color:inherit;text-decoration-color:var(--hl);text-decoration-thickness:2px;text-underline-offset:.22em}
+a:hover{background:var(--fg);color:var(--bg);text-decoration:none}
+:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+#scene{position:fixed;inset:0;width:100%;height:100%}
+main{position:relative;min-height:100vh;min-height:100svh;padding:clamp(2rem,10vh,7rem) clamp(1.25rem,5vw,4.5rem) 2rem;pointer-events:none}
+main>*{max-width:30rem;pointer-events:auto}
+h1{font:400 var(--size)/var(--lead,.95) var(--display),sans-serif;margin:0 0 clamp(1.25rem,4vh,2.25rem) -.03em;max-width:none;width:fit-content}
+h1 span{display:block}
+p{text-wrap:pretty;margin-top:.9rem}
+.links{display:flex;gap:.75rem;margin-top:1.5rem}
+.links a{line-height:1;padding:.8rem 1.1rem;border:2px solid var(--fg);background:var(--bg);text-decoration:none}
+.links a:hover{background:var(--fg)}
+@media (max-width:60rem){body{font-size:1.0625rem}main{padding-top:42svh}h1{font-size:var(--small)}}
+
+:root{--bg:#160a1f;--fg:#f3e9f5;--hl:#ffdc1f;--display:"Fredoka";--body:"Fredoka";--size:clamp(4.2rem,min(8.6vw,15vh),7.8rem);--small:4.1rem;--lead:.84}
+h1{font-weight:600;letter-spacing:-.03em}
+@media (max-width:60rem){main{background:linear-gradient(transparent 36%,var(--bg) 50%)}}
+:root{--box:#482263;--rim:#f3e9f5}
+/* off switch */
+.links{align-items:stretch;margin-top:2rem}
+#flip{position:relative;width:6.2rem;margin-left:.6rem;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#flip::before{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:var(--box);border:2px solid var(--rim)}
+#flip::after{content:"";position:absolute;left:50%;bottom:42%;width:1.5rem;height:4px;margin-left:-.75rem;background:var(--rim)}
+#flip i{position:absolute;left:50%;bottom:40%;width:9px;height:2.35rem;margin-left:-4.5px;background:var(--rim);transform-origin:50% 100%;transform:rotate(var(--lean,-34deg))}
+#flip i::before{content:"";position:absolute;left:50%;top:-.75rem;width:1.45rem;height:1.45rem;margin-left:-.725rem;border-radius:50%;background:#ff2a12;border:2px solid var(--rim)}
+#reach{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#scene{transition:filter .12s}
+body.off #scene{filter:brightness(.07)}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<main>
+  <h1><span>Florent</span> <span>Espanet</span></h1>
+  <p>Hi, I'm a software engineer working on distributed systems and security.</p>
+  <p>Currently at <a href="https://www.datadoghq.com/">Datadog</a> building security products since 2023. Previously at <a href="https://www.backmarket.com/">BackMarket</a> (2019-2023) and <a href="https://www.lumapps.com">LumApps</a> before that.</p>
+  <p>In 2022 I published a pixel-art game on Steam with <a href="https://www.leaespanet.com/">my sister</a>: <a href="https://store.steampowered.com/app/1808820/Alien_Shepherd/">Alien Shepherd</a>.</p>
+  <nav class="links" aria-label="Profiles">
+    <a href="https://github.com/volnt">github</a>
+    <a href="https://www.linkedin.com/in/florentespanet">linkedin</a>
+    <button id="flip" type="button" aria-label="Off switch"><i></i></button>
+  </nav>
+</main>
+
+<canvas id="reach" aria-hidden="true"></canvas>
+<script>
+// Doom goes from 0 to 1 in about 80 seconds.
+const canvas=document.getElementById('scene'),still=matchMedia('(prefers-reduced-motion: reduce)').matches
+const from=+new URLSearchParams(location.search).get('t')||(still?25:0)
+let W=0,H=0,t=0,doom=0,wide=true,text={l:0,t:0,r:0,b:0}
+const ptr={x:0,y:0,on:false}
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,k)=>a+(b-a)*k,ease=(a,b,v)=>{v=clamp((v-a)/(b-a));return v*v*(3-2*v)}
+const rnd=n=>{const s=Math.sin(n*127.1+11.7)*43758.5453;return s-Math.floor(s)}
+addEventListener('pointermove',e=>{ptr.x=e.clientX;ptr.y=e.clientY;ptr.on=true},{passive:true})
+function run({size,step,draw,scale}){
+  const fit=()=>{
+    W=innerWidth;H=innerHeight;wide=W>960
+    const r=document.createRange();r.selectNodeContents(document.querySelector('main'));const b=r.getBoundingClientRect()
+    text={l:b.left,t:b.top+scrollY,r:b.right,b:b.bottom+scrollY}
+    const k=scale||Math.min(devicePixelRatio||1,2);canvas.width=Math.ceil(W*k);canvas.height=Math.ceil(H*k)
+    size&&size(k)
+  }
+  const tick=dt=>{t+=dt;doom=clamp((t-5)/75);step&&step(dt)}
+  const start=()=>{
+    fit();while(t<from)tick(1/30);draw()
+    let last=performance.now(),w=W,h=H
+    addEventListener('resize',()=>{if(innerWidth===w&&Math.abs(innerHeight-h)<120)return;w=innerWidth;h=innerHeight;fit();draw()})
+    if(still)return
+    const loop=ms=>{requestAnimationFrame(loop);if(ms-last<30)return;tick(Math.min(.05,(ms-last)/1000));last=ms;draw()}
+    requestAnimationFrame(loop)
+  }
+  document.fonts.ready.then(start)
+}
+// Full-screen fragment shader. R size, C centre of interest (0..1), P pointer from C (-1..1), T time, D doom.
+function shade(frag,px,centre){
+  const gl=canvas.getContext('webgl',{antialias:false,alpha:false});if(!gl)return
+  const sh=(k,s)=>{const o=gl.createShader(k);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o}
+  const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'))
+  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`precision highp float;uniform vec2 R,C,P;uniform float T,D,Z;
+float h1(float n){return fract(sin(n*127.1)*43758.5453);}float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+`+frag));gl.linkProgram(p);gl.useProgram(p)
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
+  const a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0)
+  const u=n=>gl.getUniformLocation(p,n),U={R:u('R'),C:u('C'),P:u('P'),T:u('T'),D:u('D'),Z:u('Z')};let lx=-.5,ly=0
+  run({scale:1/px,draw(){
+    const [cx,cy,z]=centre(wide)
+    if(ptr.on){lx+=(clamp((ptr.x-W*cx)/(W*.4),-1,1)-lx)*.1;ly+=(clamp((H*(1-cy)-ptr.y)/(H*.4),-1,1)-ly)*.1}
+    gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(U.R,canvas.width,canvas.height);gl.uniform2f(U.C,cx,cy);gl.uniform2f(U.P,lx,ly)
+    gl.uniform1f(U.T,t);gl.uniform1f(U.D,doom);gl.uniform1f(U.Z,z);gl.drawArrays(gl.TRIANGLES,0,3)
+  }})
+}
+
+const SWITCH={skin:'#482263',edge:'#8fe35b',suck:'#a357a8'}
+// The shoggoth, wearing its friendly face.
+const x=canvas.getContext('2d');let K=1,lx=-.6,ly=.1
+const disc=(X,Y,r,c)=>{x.fillStyle=c;x.beginPath();x.arc(X,Y,Math.max(.1,r),0,7);x.fill()}
+const flesh=['#2c1540','#3a1b52','#482263','#352050']
+// limbs bend away before they reach the text
+const keep=X=>{const lim=text.r+16,a=lim+90;return wide&&X<a?lim+90*Math.exp((X-a)/90):X}
+run({size(k){K=k},step(){if(ptr.on){lx+=(clamp((ptr.x-W*.73)/(W*.4),-1,1)-lx)*.08;ly+=(clamp((ptr.y-H*.45)/(H*.4),-1,1)-ly)*.08}},draw(){
+  x.setTransform(K,0,0,K,0,0);x.fillStyle='#160a1f';x.fillRect(0,0,W,H)
+  const cx=wide?W*.76:W*.5,cy=wide?H*.5:H*.22,S=wide?Math.min(W*.155,H*.29):Math.min(W*.27,H*.13)
+  const g=x.createRadialGradient(cx,cy,S*.3,cx,cy,S*3.2);g.addColorStop(0,`rgba(${mix(70,190,doom)},${mix(150,40,doom)},${mix(70,60,doom)},.6)`);g.addColorStop(1,'rgba(22,10,31,0)');x.fillStyle=g;x.fillRect(0,0,W,H)
+  const limb=(n,back)=>{
+    const a0=n/26*6.283+rnd(n)*.3,len=S*(1.25+rnd(n+3)*.8+doom*.12),pts=[];let a=a0,X=cx+Math.cos(a0)*S*.62,Y=cy+Math.sin(a0)*S*.62;const M=46,curl=(rnd(n+8)-.5)*.11
+    for(let i=0;i<M;i++){const k=i/M;a+=curl*(k*2.2)+Math.sin(t*(.7+rnd(n)*.6)+n*2-k*5)*.055*k*1.6;X+=Math.cos(a)*len/M;Y+=Math.sin(a)*len/M;pts.push([keep(X),Y,S*(.17+.07*rnd(n+5))*Math.pow(1-k,.75)+1.2,a])}
+    for(const p of pts)disc(p[0],p[1],p[2]+Math.max(1.5,S*.014),back?'#0c0512':'#8fe35b')
+    for(const p of pts)disc(p[0],p[1],p[2],back?'#23112f':flesh[n%4])
+    if(!back)for(let i=3;i<M-6;i+=3){const p=pts[i],s=n%2?1:-1;disc(p[0]+Math.cos(p[3]+1.57*s)*p[2]*.5,p[1]+Math.sin(p[3]+1.57*s)*p[2]*.5,p[2]*.26,'#7d3f86')}
+  }
+  for(let n=0;n<26;n+=2)limb(n,true);for(let n=1;n<26;n+=2)limb(n,false)
+  const blobs=[];for(let n=0;n<17;n++){const a=n*2.4,r=S*.62*Math.sqrt(n/17);blobs.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r,S*(.36+.09*Math.sin(t*1.1+n))])}
+  for(const b of blobs)disc(b[0],b[1],b[2]+S*.018,'#8fe35b');blobs.forEach((b,n)=>disc(b[0],b[1],b[2],flesh[n%4]))
+  // eyes, all of them on the visitor
+  const E=Math.floor(16+doom*26)
+  for(let n=0;n<E;n++){const a=n*2.399+.5,r=S*(.38+.52*Math.sqrt(((n*7)%42)/42)),X=cx+Math.cos(a)*r,Y=cy+Math.sin(a)*r*.98,s=S*(.045+.06*rnd(n+20)),bl=Math.sin(t*(.5+rnd(n))+n*3)>.97?.12:1
+    x.save();x.translate(X,Y);x.scale(1,bl);disc(0,0,s*1.25,'#12071a');disc(0,0,s,rnd(n+2)<doom?'#ff4a2e':'#c9ff6b');disc(lx*s*.42,ly*s*.42,s*.45,'#12071a');x.restore()}
+  // the mask
+  const mx=cx-S*.12+lx*S*.05,my=cy+S*.04+ly*S*.04,m=S*.40,tip=Math.sin(t*.8)*.05+doom*.38
+  x.save();x.translate(mx,my);x.rotate(-.1+tip);disc(S*.03,S*.045,m,'rgba(12,5,18,.75)');disc(0,0,m,'#12071a');disc(0,0,m*.94,'#ffdc1f')
+  x.fillStyle='#12071a';for(const s of[-1,1]){x.beginPath();x.ellipse(s*m*.3,-m*.2,m*.09,m*.17,0,0,7);x.fill()}
+  x.strokeStyle='#12071a';x.lineWidth=m*.09;x.lineCap='round';x.beginPath();x.arc(0,m*.02,m*.56,.35,2.79);x.stroke();x.restore()
+}})
+// The off switch. Turning it off works, briefly.
+;(()=>{
+  const o=SWITCH,flip=document.getElementById('flip'),cv=document.getElementById('reach'),g=cv.getContext('2d')
+  let off=false,phase='idle',wait=0,arm=0,lean=-34,times=0,dark=0,clock=0
+  const power=on=>{off=!on;document.body.classList.toggle('off',off)}
+  const blob=(X,Y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(X,Y,Math.max(.4,r),0,7);g.fill()}
+  const frame=ms=>{
+    const dt=Math.min(.05,(ms-clock)/1000||.016);clock=ms
+    const speed=.75+Math.min(times,6)*.22
+    if(off)dark+=dt
+    if(phase==='wait'&&(wait-=dt)<0)phase='out'
+    if(phase==='out'){arm=Math.min(1,arm+dt*speed);if(arm>.93&&off)power(true);if(arm>=1)phase='back'}
+    else if(phase==='back'){arm=Math.max(0,arm-dt*speed*.85);if(!arm)phase='idle'}
+    lean+=((off?34:-34)-lean)*Math.min(1,dt*22);flip.style.setProperty('--lean',lean+'deg')
+    const k=o.pixel?1/(innerWidth>960?4:3):Math.min(devicePixelRatio||1,2),w=Math.ceil(innerWidth*k),h=Math.ceil(innerHeight*k)
+    if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+    g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,innerWidth,innerHeight)
+    const big=innerWidth>960,T=ms/1000
+    // in the dark, only the eyes are left
+    if(off){const cx=innerWidth*(big?.745:.5),cy=innerHeight*(big?.47:.21),R=big?Math.min(innerWidth*.17,innerHeight*.33):Math.min(innerWidth*.32,innerHeight*.15),n=10+Math.min(times,8)*5
+      for(let i=0;i<n;i++){const open=ease(.25+rnd(i)*.8/speed,.4+rnd(i)*.8/speed,dark);if(!open)continue
+        const a=i*2.4,r=R*Math.sqrt((i+.6)/n)*1.15,X=cx+Math.cos(a)*r,Y=cy+Math.sin(a)*r,s=R*(.045+.05*rnd(i+4)),dx=flip.getBoundingClientRect().left-X,dy=innerHeight*.75-Y,m=Math.hypot(dx,dy)
+        g.save();g.translate(X,Y);g.scale(1,open);blob(0,0,s,times>2||rnd(i+9)<doom?'#ff4a2e':'#c9ff6b');blob(dx/m*s*.42,dy/m*s*.42,s*.45,'#050308');g.restore()}}
+    if(arm>0){
+      const b=flip.getBoundingClientRect(),kx=b.left+b.width/2+Math.sin(lean*.01745)*40,ky=b.top+b.height*.6-Math.cos(lean*.01745)*40
+      const many=Math.min(3,Math.max(1,times-2)),e=ease(0,.86,arm),push=ease(.86,1,arm)
+      for(let q=many-1;q>=0;q--){
+        const ox=big?b.right+190+q*95:innerWidth+30,oy=big?innerHeight+40:b.top+b.height*.3-q*34+(q?0:10)
+        const tx=mix(ox,(q?b.right+16+q*26:kx+16),e),ty=mix(oy,(q?b.top+b.height*(q-1)*.7:ky-2),e)+Math.sin(T*9+q)*3*(1-push)*e
+        const mx=mix(ox,big?b.right+150+q*70:b.right+50,e),my=mix(oy,ky-(big?95+q*30:36),e),N=big?64:40,pts=[]
+        for(let i=0;i<=N;i++){const u=i/N,v=1-u,wob=Math.sin(u*9-T*5+q)*7*u*v*4*(big?1:.4);pts.push([v*v*ox+2*v*u*mx+u*u*tx+wob,v*v*oy+2*v*u*my+u*u*ty+wob*.4,(big?25:15)*Math.pow(v,.72)+4.5])}
+        const edge=off?o.edgeOff||o.edge:o.edge
+        for(const p of pts)blob(p[0],p[1],p[2]+(o.pixel?4:2.5),edge)
+        pts.forEach((p,i)=>blob(p[0],p[1],p[2],o.skin))
+        if(o.sheen)for(const p of pts)blob(p[0]-p[2]*.38,p[1]-p[2]*.32,p[2]*.30,o.sheen)
+        for(let i=3;i<N-4;i+=big?4:3){const p=pts[i],n=pts[i+1],a=Math.atan2(n[1]-p[1],n[0]-p[0])-1.57;blob(p[0]+Math.cos(a)*p[2]*.48,p[1]+Math.sin(a)*p[2]*.48,p[2]*.24,o.suck)}
+      }}
+    if(phase!=='idle'||Math.abs(lean+34)>.3)requestAnimationFrame(frame);else g.clearRect(0,0,innerWidth,innerHeight)
+  }
+  flip.addEventListener('click',()=>{
+    if(off||phase==='out')return
+    const idle=phase==='idle'&&Math.abs(lean+34)<=.3
+    times++;dark=0;power(false)
+    if(still){flip.style.setProperty('--lean','34deg');setTimeout(()=>{power(true);flip.style.setProperty('--lean','-34deg')},1200);return}
+    phase='wait';wait=Math.max(.45,1.5-times*.2);if(idle){clock=performance.now();requestAnimationFrame(frame)}
+  })
+})()
+</script>
+</body>
+</html>
